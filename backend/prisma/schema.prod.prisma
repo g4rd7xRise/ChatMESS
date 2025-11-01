@@ -1,0 +1,45 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String    @id @default(uuid())
+  username      String    @unique
+  passwordHash  String    @map("password_hash")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  // Временно убираем связи для работы с мокированными ID (1, 2)
+  // В продакшене рекомендуется использовать:
+  // sentMessages     Message[] @relation("SentMessages")
+  // receivedMessages Message[] @relation("ReceivedMessages")
+
+  @@map("users")
+}
+
+model Message {
+  id          String   @id @default(uuid())
+  senderId    String   @map("sender_id")
+  receiverId  String   @map("receiver_id")
+  chatRoomId  String   @map("chat_room_id")
+  text        String   @db.Text
+  timestamp   DateTime  @default(now())
+
+  // Временно убираем внешние ключи для работы с мокированными ID (1, 2)
+  // В продакшене рекомендуется использовать связи:
+  // sender   User @relation("SentMessages", fields: [senderId], references: [id])
+  // receiver User @relation("ReceivedMessages", fields: [receiverId], references: [id])
+
+  @@index([chatRoomId])
+  @@index([timestamp])
+  @@map("messages")
+}
+

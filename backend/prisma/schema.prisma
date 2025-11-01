@@ -1,0 +1,102 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String    @id @default(uuid())
+  username      String    @unique
+  passwordHash  String    @map("password_hash")
+  email         String?
+  avatar        String?   // URL к аватару
+  bio           String?   // Описание профиля
+  status        String?   @default("offline") // online, offline, away, busy
+  lastSeen      DateTime? @map("last_seen")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  // Связи
+  sentMessages     Message[]     @relation("SentMessages")
+  receivedMessages Message[]     @relation("ReceivedMessages")
+  friendships1     Friendship[]  @relation("User1")
+  friendships2     Friendship[]  @relation("User2")
+  groupMembers     GroupMember[]
+  createdGroups    ChatGroup[]   @relation("Creator")
+
+  @@map("users")
+}
+
+model Friendship {
+  id        String   @id @default(uuid())
+  user1Id   String   @map("user1_id")
+  user2Id   String   @map("user2_id")
+  status    String   @default("pending") // pending, accepted, blocked
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user1 User @relation("User1", fields: [user1Id], references: [id], onDelete: Cascade)
+  user2 User @relation("User2", fields: [user2Id], references: [id], onDelete: Cascade)
+
+  @@unique([user1Id, user2Id])
+  @@map("friendships")
+}
+
+model ChatGroup {
+  id          String   @id @default(uuid())
+  name        String
+  description String?
+  avatar      String?
+  creatorId   String   @map("creator_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  creator     User          @relation("Creator", fields: [creatorId], references: [id])
+  members     GroupMember[]
+  messages    Message[]     @relation("GroupMessages")
+
+  @@map("chat_groups")
+}
+
+model GroupMember {
+  id        String   @id @default(uuid())
+  groupId   String   @map("group_id")
+  userId    String   @map("user_id")
+  role      String   @default("member") // admin, member
+  joinedAt  DateTime @default(now()) @map("joined_at")
+
+  group ChatGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  user  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([groupId, userId])
+  @@map("group_members")
+}
+
+model Message {
+  id          String   @id @default(uuid())
+  senderId    String   @map("sender_id")
+  receiverId  String?  @map("receiver_id") // null для групповых сообщений
+  groupId     String?  @map("group_id")    // null для приватных сообщений
+  chatRoomId  String   @map("chat_room_id")
+  text        String
+  timestamp   DateTime @default(now())
+  editedAt    DateTime? @map("edited_at")
+  readBy      String?  @map("read_by") // JSON массив ID пользователей, прочитавших сообщение
+
+  sender   User       @relation("SentMessages", fields: [senderId], references: [id])
+  receiver User?      @relation("ReceivedMessages", fields: [receiverId], references: [id])
+  group    ChatGroup? @relation("GroupMessages", fields: [groupId], references: [id])
+
+  @@index([chatRoomId])
+  @@index([timestamp])
+  @@index([senderId])
+  @@index([receiverId])
+  @@index([groupId])
+  @@map("messages")
+}

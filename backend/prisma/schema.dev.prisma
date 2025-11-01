@@ -1,0 +1,36 @@
+// Development schema with SQLite
+// This is your Prisma schema file for development,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String    @id @default(uuid())
+  username      String    @unique
+  passwordHash  String    @map("password_hash")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  @@map("users")
+}
+
+model Message {
+  id          String   @id @default(uuid())
+  senderId    String   @map("sender_id")
+  receiverId  String   @map("receiver_id")
+  chatRoomId  String   @map("chat_room_id")
+  text        String
+  timestamp   DateTime  @default(now())
+
+  @@index([chatRoomId])
+  @@index([timestamp])
+  @@map("messages")
+}
+
